@@ -352,8 +352,8 @@
       {
         id: "marcos",
         name: "Marcos Macías",
-        scheduleText: "Martes, Jueves, Viernes y Sábado",
-        workDays: [2, 4, 5, 6] 
+        scheduleText: "Martes a Sábado",
+        workDays: [2, 3, 4, 5, 6] // 2: Mar, 3: Mié, 4: Jue, 5: Vie, 6: Sáb
       }
     ];
 
@@ -524,7 +524,6 @@
 
     // UTILERÍA: CONVERTIR HORAS Y MINUTOS
     function timeToMinutes(timeStr) {
-      // timeStr Ej: "10:00 AM", "02:30 PM"
       const [time, modifier] = timeStr.split(' ');
       let [hours, minutes] = time.split(':').map(Number);
       if (modifier === 'PM' && hours < 12) hours += 12;
@@ -571,21 +570,18 @@
 
       const slots = generateSlotsForDate(selectedDate);
       
-      // Obtener citas activas del barbero en la fecha seleccionada
       const barberBookings = activeBookings.filter(
         b => b.date === selectedDate && b.barberId === selectedBarber.id && b.status !== 'cancelled'
       );
 
-      // Calcular intervalos ocupados [inicio, fin) en minutos
       const occupiedIntervals = barberBookings.map(b => {
         const start = timeToMinutes(b.time);
-        const duration = b.durationMinutes || 35; // 35 por defecto si es antiguo
+        const duration = b.durationMinutes || 35;
         return { start, end: start + duration };
       });
 
       const currentServiceDuration = selectedService ? selectedService.durationMinutes : 35;
 
-      // Determinar si la fecha seleccionada es HOY para calcular minutos transcurridos
       const now = new Date();
       const todayStr = now.toISOString().split('T')[0];
       const isToday = (selectedDate === todayStr);
@@ -595,7 +591,6 @@
         const slotStart = timeToMinutes(slot);
         const slotEnd = slotStart + currentServiceDuration;
 
-        // 1. Bloqueo por franja horaria pasada (si es hoy)
         const isPast = isToday && (slotStart < currentMinutesToday);
 
         if (isPast) {
@@ -607,7 +602,6 @@
           `;
         }
 
-        // 2. Bloqueo por solapamiento con citas agendadas
         const isBooked = occupiedIntervals.some(interval => {
           return (slotStart < interval.end && slotEnd > interval.start);
         });
@@ -715,7 +709,6 @@
         return;
       }
 
-      // Validar si la hora ya pasó en el momento exacto de enviar
       const now = new Date();
       const todayStr = now.toISOString().split('T')[0];
       const slotStart = timeToMinutes(selectedTime);
@@ -727,7 +720,6 @@
         return;
       }
 
-      // Validar solapamiento directo
       const slotEnd = slotStart + selectedService.durationMinutes;
 
       const barberBookings = activeBookings.filter(
